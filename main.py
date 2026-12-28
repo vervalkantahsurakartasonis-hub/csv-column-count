@@ -31,6 +31,9 @@ import os
 
 def field_count(line):
     """Number of CSV fields in one line (bytes, without its LF)."""
+    if not line:
+        # An empty line is one empty field; skip the scans entirely.
+        return 1
     if b'"' not in line:
         return line.count(b",") + 1
     pieces = line.split(b'"')
@@ -50,8 +53,15 @@ def solve(data):
         lines.pop()
     out = []
     append = out.append
+    # Field counts repeat heavily across lines, so cache the formatted
+    # bytes per count instead of formatting every line from scratch.
+    formatted = {}
     for line in lines:
-        append(b"%d\n" % field_count(line))
+        count = field_count(line)
+        chunk = formatted.get(count)
+        if chunk is None:
+            chunk = formatted[count] = b"%d\n" % count
+        append(chunk)
     return b"".join(out)
 
 
